@@ -1,9 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/context/AppContext';
+import { useT } from '@/hooks/useTranslation';
 import { Company } from '@/data/companies';
+import { Layers, Eye, EyeOff, Globe, Image as ImageIcon } from 'lucide-react';
 
 // Dynamically import Leaflet components to avoid SSR issues
 const MapContainer = dynamic(
@@ -33,7 +35,13 @@ const MapEventHandler = dynamic(
 );
 
 export default function MapView() {
-  const { filteredCompanies, selectedCompany, setSelectedCompany, userLocation, theme } = useApp();
+  const { filteredCompanies, selectedCompany, setSelectedCompany, userLocation, theme, locale } = useApp();
+  const t = useT();
+  const [LInstance, setLInstance] = useState<any>(null);
+  const [mapMode, setMapMode] = useState<'vector' | 'satellite'>('vector');
+  const [showCompanies, setShowCompanies] = useState(true);
+  const [showUserLocation, setShowUserLocation] = useState(true);
+  const [isLayerControlOpen, setIsLayerControlOpen] = useState(false);
 
   useEffect(() => {
     // Fix Leaflet default icon paths
@@ -45,6 +53,7 @@ export default function MapView() {
           iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
           shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
         });
+        setLInstance(L);
       });
     }
   }, []);
@@ -55,47 +64,170 @@ export default function MapView() {
 
   const tileAttrib = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
+  const satelliteUrl = 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
+  const satelliteAttrib = '&copy; Google Maps Satellite';
+
+  // Custom User Location pulsing icon using LInstance
+  const customUserIcon = LInstance
+    ? LInstance.divIcon({
+        className: 'custom-user-location-marker',
+        html: '<div class="user-location-marker"><div class="pulse"></div><div class="dot"></div></div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      })
+    : null;
+
   return (
     <div className="w-full h-full rounded-2xl overflow-hidden relative">
       <MapContainer
-        center={[18.0735, -15.9582]}
-        zoom={12}
+        center={[18.0879, -15.9758]}
+        zoom={13}
         className="w-full h-full"
         zoomControl={false}
       >
-        <TileLayer url={tileUrl} attribution={tileAttrib} />
+        <TileLayer
+          url={mapMode === 'satellite' ? satelliteUrl : tileUrl}
+          attribution={mapMode === 'satellite' ? satelliteAttrib : tileAttrib}
+          key={mapMode + '-' + theme} // Force redraw when swapping
+        />
         <MapEventHandler />
 
-        {filteredCompanies.map((company) => (
+        {/* Company Markers */}
+        {showCompanies && filteredCompanies.map((company) => (
           <CompanyMarker
             key={company.id}
             company={company}
             isSelected={selectedCompany?.id === company.id}
             onSelect={() => setSelectedCompany(company)}
+            theme={theme}
+            locale={locale}
           />
         ))}
 
-        {userLocation && (
-          <CircleMarker
-            center={[userLocation.lat, userLocation.lng]}
-            radius={10}
-            pathOptions={{
-              fillColor: '#6366f1',
-              fillOpacity: 1,
-              color: '#fff',
-              weight: 3,
-            }}
+        {/* Custom User Geolocation Pulsing Marker */}
+        {userLocation && showUserLocation && customUserIcon && (
+          <Marker
+            position={[userLocation.lat, userLocation.lng]}
+            icon={customUserIcon}
           >
             <Popup>
-              <span className="font-semibold text-indigo-600">📍 Vous êtes ici</span>
+              <div className="text-center p-1 font-sans">
+                <p className="font-bold text-indigo-500 dark:text-indigo-400">
+                  📍 {t.myLocation}
+                </p>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+                  {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}
+                </p>
+              </div>
             </Popup>
-          </CircleMarker>
+          </Marker>
         )}
       </MapContainer>
 
-      {/* Company count overlay */}
-      <div className="absolute top-3 right-3 z-[1000] bg-black/60 backdrop-blur-md text-white text-sm px-3 py-1.5 rounded-full border border-white/10">
-        {filteredCompanies.length} entreprises
+      {/* Top-Right Info Overlay */}
+      <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
+        <div className="bg-slate-900/80 dark:bg-slate-950/80 backdrop-blur-md text-white text-xs font-semibold px-3 py-2 rounded-xl border border-white/10 shadow-lg">
+          {filteredCompanies.length} {t.companies}
+        </div>
+
+        {/* Custom Expandable Layer Control */}
+        <div className="relative">
+          <button
+            onClick={() => setIsLayerControlOpen(!isLayerControlOpen)}
+            className="w-9 h-9 rounded-xl bg-slate-900/80 dark:bg-slate-950/80 backdrop-blur-md border border-white/10 text-white flex items-center justify-center shadow-lg hover:bg-indigo-600 hover:text-white transition-all duration-300"
+            title="Layer Control"
+          >
+            <Layers size={16} />
+          </button>
+
+          {isLayerControlOpen && (
+            <div className="absolute right-0 top-11 z-[1100] w-56 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-white/10 shadow-2xl animate-chat-in text-gray-900 dark:text-white">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                {t.mapType}
+              </p>
+              
+              {/* Map modes buttons */}
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                <button
+                  onClick={() => setMapMode('vector')}
+                  className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-xs font-medium transition-all ${
+                    mapMode === 'vector'
+                      ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                      : 'border-gray-200 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/10'
+                  }`}
+                >
+                  <Globe size={16} />
+                  <span>{t.vectorMap}</span>
+                </button>
+                <button
+                  onClick={() => setMapMode('satellite')}
+                  className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-xs font-medium transition-all ${
+                    mapMode === 'satellite'
+                      ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                      : 'border-gray-200 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/10'
+                  }`}
+                >
+                  <ImageIcon size={16} />
+                  <span>{t.satellite}</span>
+                </button>
+              </div>
+
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                {t.visibility}
+              </p>
+
+              {/* Visibility filters */}
+              <div className="space-y-2">
+                <button
+                  onClick={() => setShowCompanies(!showCompanies)}
+                  className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-xs transition-colors"
+                >
+                  <span className="flex items-center gap-2">
+                    {showCompanies ? <Eye size={14} className="text-indigo-500" /> : <EyeOff size={14} className="text-gray-400" />}
+                    <span>{t.companies}</span>
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setShowUserLocation(!showUserLocation)}
+                  className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-xs transition-colors"
+                >
+                  <span className="flex items-center gap-2">
+                    {showUserLocation ? <Eye size={14} className="text-blue-500" /> : <EyeOff size={14} className="text-gray-400" />}
+                    <span>{t.myLocation}</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Google Maps Style Satellite Toggle Button (Bottom-Left) */}
+      <div className="absolute bottom-4 left-4 z-[1000]">
+        <button
+          onClick={() => setMapMode(mapMode === 'vector' ? 'satellite' : 'vector')}
+          className="flex items-center gap-2 p-1.5 pe-3 bg-white dark:bg-slate-900 border border-gray-200 dark:border-white/10 rounded-xl shadow-xl hover:scale-105 transition-transform duration-300 group"
+        >
+          {/* Mini Thumbnail */}
+          <div className="w-8 h-8 rounded-lg overflow-hidden border border-gray-300 dark:border-white/5 flex-shrink-0 flex items-center justify-center bg-indigo-500/10">
+            {mapMode === 'vector' ? (
+              // Icon showing satellite view preview
+              <ImageIcon size={14} className="text-indigo-500 dark:text-indigo-400" />
+            ) : (
+              // Icon showing vector view preview
+              <Globe size={14} className="text-indigo-500 dark:text-indigo-400" />
+            )}
+          </div>
+          <div className="flex flex-col text-left">
+            <span className="text-[10px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider leading-none">
+              {locale === 'ar' ? 'عرض' : locale === 'en' ? 'VIEW' : 'VUE'}
+            </span>
+            <span className="text-xs font-bold text-gray-800 dark:text-white leading-tight">
+              {mapMode === 'vector' ? t.satellite : t.vectorMap}
+            </span>
+          </div>
+        </button>
       </div>
     </div>
   );
@@ -105,10 +237,14 @@ function CompanyMarker({
   company,
   isSelected,
   onSelect,
+  theme,
+  locale,
 }: {
   company: Company;
   isSelected: boolean;
   onSelect: () => void;
+  theme: 'dark' | 'light';
+  locale: 'fr' | 'en' | 'ar';
 }) {
   const getSectorColor = (sectors: string[]) => {
     if (sectors.includes('Fintech')) return '#f59e0b';
@@ -136,12 +272,32 @@ function CompanyMarker({
       eventHandlers={{ click: onSelect }}
     >
       <Popup>
-        <div style={{ minWidth: 200 }}>
-          <h3 style={{ fontWeight: 700, marginBottom: 4, fontSize: 14 }}>{company.company_name}</h3>
-          <p style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>{company.presentation.substring(0, 100)}...</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <div style={{ minWidth: 220 }} className="font-sans">
+          <h3 className="font-bold text-sm text-gray-900 dark:text-white leading-tight mb-1">{company.company_name}</h3>
+          
+          {/* Distance & Neighborhood Row */}
+          <div className="flex flex-wrap items-center gap-1.5 mb-2">
+            <span className="text-[10px] bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded text-gray-600 dark:text-gray-300 font-semibold">
+              📍 {company.neighborhood}
+            </span>
+            {company.distance !== undefined && (
+              <span className="text-[10px] text-green-500 dark:text-green-400 font-bold bg-green-500/10 px-1.5 py-0.5 rounded">
+                ⚡ {company.distance.toFixed(1)} km {locale === 'ar' ? 'بعيد' : locale === 'en' ? 'away' : 'de distance'}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-gray-600 dark:text-gray-300 leading-normal mb-3">
+            {company.presentation.substring(0, 85)}...
+          </p>
+
+          <div className="flex flex-wrap gap-1">
             {company.sectors.slice(0, 3).map((s) => (
-              <span key={s} style={{ fontSize: 10, background: color + '22', color, padding: '2px 6px', borderRadius: 999, fontWeight: 600 }}>
+              <span
+                key={s}
+                className="text-[9px] font-semibold px-2 py-0.5 rounded-full"
+                style={{ backgroundColor: color + '22', color }}
+              >
                 {s}
               </span>
             ))}

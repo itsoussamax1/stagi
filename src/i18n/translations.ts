@@ -34,6 +34,10 @@ export const translations = {
     showAll: 'Tout afficher',
     mapView: 'Vue carte',
     listView: 'Vue liste',
+    mapType: 'Type de carte',
+    visibility: 'Visibilité',
+    satellite: 'Satellite',
+    vectorMap: 'Plan Standard',
   },
   en: {
     appName: 'Stagi',
@@ -70,6 +74,10 @@ export const translations = {
     showAll: 'Show all',
     mapView: 'Map view',
     listView: 'List view',
+    mapType: 'Map Type',
+    visibility: 'Visibility',
+    satellite: 'Satellite',
+    vectorMap: 'Default Map',
   },
   ar: {
     appName: 'ستاجي',
@@ -106,6 +114,10 @@ export const translations = {
     showAll: 'عرض الكل',
     mapView: 'عرض الخريطة',
     listView: 'عرض القائمة',
+    mapType: 'نوع الخريطة',
+    visibility: 'العناصر المرئية',
+    satellite: 'قمر صناعي',
+    vectorMap: 'الخريطة الافتراضية',
   },
 } as const;
 

@@ -13,11 +13,8 @@ export interface Company {
   lat: number;
   lng: number;
   distance?: number;
+  neighborhood: string;
 }
-
-// Nouakchott center: 18.0735, -15.9582
-const NOUAKCHOTT_LAT = 18.0735;
-const NOUAKCHOTT_LNG = -15.9582;
 
 const rawCompanies = [
   {
@@ -31,13 +28,14 @@ const rawCompanies = [
     email: "sidi.ehmety@gmail.com",
     phone: "36 63 20 06",
     website: "www.acpec-sarl.com",
-    lat: NOUAKCHOTT_LAT + 0.012,
-    lng: NOUAKCHOTT_LNG + 0.021,
+    lat: 18.0932,
+    lng: -15.9812,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "ADMP: Afrik Digital Market-Place",
     presentation: "SOCIAL MEDIA MANAGER - intelligence artificielle - Blockchain technology - Google analytics et marketing",
-    domains_of_expertise: ["Développement logiciels et web", "UX/UI", "Intelligence Artificielle et Machine Learning", "Big Data", "Audiovisuel et médias digitales"],
+    domains_of_expertise: ["Développement logiciels et web", "UX/UI", "Intelligence Art Artificielle et Machine Learning", "Big Data", "Audiovisuel et médias digitales"],
     sectors: ["E-commerce", "E-learning/EduTech", "Fintech"],
     country_of_establishment: "United Kingdom / France",
     contact_name: "Hermann Djoumessi",
@@ -45,8 +43,9 @@ const rawCompanies = [
     email: "djhermann@hotmail.com",
     phone: "0033 (0)75 88 19 062",
     website: "https://admpdigitalagency.tech",
-    lat: NOUAKCHOTT_LAT - 0.008,
-    lng: NOUAKCHOTT_LNG + 0.035,
+    lat: 18.0865,
+    lng: -15.9602,
+    neighborhood: "Ksar"
   },
   {
     company_name: "Advance Biz Consulting (ABC)",
@@ -59,8 +58,9 @@ const rawCompanies = [
     email: "mahfoud.ml@abc.mr",
     phone: "0022220000009",
     website: "www.abc.mr",
-    lat: NOUAKCHOTT_LAT + 0.025,
-    lng: NOUAKCHOTT_LNG - 0.018,
+    lat: 18.1012,
+    lng: -15.9895,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Arena Five",
@@ -73,8 +73,9 @@ const rawCompanies = [
     email: "amsada93@gmail.com",
     phone: "+33758530812",
     website: "https://site.arenafive.app/",
-    lat: NOUAKCHOTT_LAT - 0.015,
-    lng: NOUAKCHOTT_LNG - 0.028,
+    lat: 18.0721,
+    lng: -15.9876,
+    neighborhood: "Sebkha"
   },
   {
     company_name: "ASITECH-sarl",
@@ -87,8 +88,9 @@ const rawCompanies = [
     email: "Minesaleh@gmail.com",
     phone: "34959665",
     website: "Asicom.mr",
-    lat: NOUAKCHOTT_LAT + 0.033,
-    lng: NOUAKCHOTT_LNG + 0.009,
+    lat: 18.0792,
+    lng: -15.9554,
+    neighborhood: "Ksar"
   },
   {
     company_name: "BeSmart ESN",
@@ -101,8 +103,9 @@ const rawCompanies = [
     email: "mohamed.senhoury@besmart-esn.com",
     phone: "37234715",
     website: "http://5.189.187.7:8024/",
-    lat: NOUAKCHOTT_LAT - 0.022,
-    lng: NOUAKCHOTT_LNG + 0.045,
+    lat: 18.0987,
+    lng: -15.9765,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Cadorim",
@@ -115,8 +118,9 @@ const rawCompanies = [
     email: "Mel.neine@cadorim.com",
     phone: "49133066",
     website: "www.Cadorim.com",
-    lat: NOUAKCHOTT_LAT + 0.041,
-    lng: NOUAKCHOTT_LNG - 0.033,
+    lat: 18.0954,
+    lng: -15.9732,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "ConnectPME",
@@ -129,8 +133,9 @@ const rawCompanies = [
     email: "ahmed@connectpme.com",
     phone: "0022241932286",
     website: "www.connectpme.com",
-    lat: NOUAKCHOTT_LAT - 0.031,
-    lng: NOUAKCHOTT_LNG - 0.014,
+    lat: 18.0811,
+    lng: -15.9621,
+    neighborhood: "Ksar"
   },
   {
     company_name: "CourseHive",
@@ -143,8 +148,9 @@ const rawCompanies = [
     email: "brahimesidaty26@gmail.com",
     phone: "43138794",
     website: "https://coursehive.online",
-    lat: NOUAKCHOTT_LAT + 0.018,
-    lng: NOUAKCHOTT_LNG + 0.052,
+    lat: 18.1154,
+    lng: -15.9232,
+    neighborhood: "Dar Naim"
   },
   {
     company_name: "Dépan-App Sarl",
@@ -157,8 +163,9 @@ const rawCompanies = [
     email: "mhadyouldsidi@gmail.com",
     phone: "44092655",
     website: "depan-app.tech",
-    lat: NOUAKCHOTT_LAT - 0.044,
-    lng: NOUAKCHOTT_LNG + 0.017,
+    lat: 18.0487,
+    lng: -15.9454,
+    neighborhood: "Arafat"
   },
   {
     company_name: "Digissimmo",
@@ -171,8 +178,9 @@ const rawCompanies = [
     email: "demba94diagana@gmail.com",
     phone: "41905565",
     website: "digissimmo.org",
-    lat: NOUAKCHOTT_LAT + 0.007,
-    lng: NOUAKCHOTT_LNG - 0.041,
+    lat: 18.0911,
+    lng: -15.9789,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "EAC TECHNOLOGIES",
@@ -185,8 +193,9 @@ const rawCompanies = [
     email: "m.cherif@eac-mr.com",
     phone: "27285919",
     website: "www.eac-mr.com",
-    lat: NOUAKCHOTT_LAT - 0.019,
-    lng: NOUAKCHOTT_LNG + 0.063,
+    lat: 18.0843,
+    lng: -15.9587,
+    neighborhood: "Ksar"
   },
   {
     company_name: "EDGE Mauritanie SA",
@@ -199,8 +208,9 @@ const rawCompanies = [
     email: "Mouhamdy@edge-mauritanie.com",
     phone: "0022237791506",
     website: "https://edge-mauritanie.com/",
-    lat: NOUAKCHOTT_LAT + 0.052,
-    lng: NOUAKCHOTT_LNG + 0.028,
+    lat: 18.0898,
+    lng: -15.9687,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Focus IT Consulting",
@@ -213,8 +223,9 @@ const rawCompanies = [
     email: "Yacoub@focus.mr",
     phone: "+22238884000",
     website: "www.focus.mr",
-    lat: NOUAKCHOTT_LAT - 0.037,
-    lng: NOUAKCHOTT_LNG - 0.052,
+    lat: 18.0678,
+    lng: -15.9912,
+    neighborhood: "Sebkha"
   },
   {
     company_name: "GTI International",
@@ -227,8 +238,9 @@ const rawCompanies = [
     email: "m.ahmed@gti-intl.com",
     phone: "26464341",
     website: "https://gti-intl.com/",
-    lat: NOUAKCHOTT_LAT + 0.063,
-    lng: NOUAKCHOTT_LNG - 0.007,
+    lat: 18.1034,
+    lng: -15.9743,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "HelpWriters",
@@ -241,8 +253,9 @@ const rawCompanies = [
     email: "brahimesidaty26@gmail.com",
     phone: "+222 43138794",
     website: "https://helpwriters.co",
-    lat: NOUAKCHOTT_LAT - 0.005,
-    lng: NOUAKCHOTT_LNG + 0.074,
+    lat: 18.1121,
+    lng: -15.9543,
+    neighborhood: "Teyarett"
   },
   {
     company_name: "IBTIKAR TECHNOLOGIES",
@@ -255,8 +268,9 @@ const rawCompanies = [
     email: "salem@ibtikar-tech.com",
     phone: "+22247004200",
     website: "https://www.ibtikar-tech.com/",
-    lat: NOUAKCHOTT_LAT + 0.029,
-    lng: NOUAKCHOTT_LNG - 0.062,
+    lat: 18.0945,
+    lng: -15.9845,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "InsightEx",
@@ -269,8 +283,9 @@ const rawCompanies = [
     email: "a.habiboullah@insight-ex.com",
     phone: "32332219",
     website: "insight-ex.com",
-    lat: NOUAKCHOTT_LAT - 0.058,
-    lng: NOUAKCHOTT_LNG + 0.039,
+    lat: 18.0878,
+    lng: -15.9645,
+    neighborhood: "Ksar"
   },
   {
     company_name: "ishrili",
@@ -280,11 +295,12 @@ const rawCompanies = [
     country_of_establishment: "Mauritanie",
     contact_name: "MOHAMED YAHYA MOULAYE EL ABASS",
     contact_position: "CEO & FOUNDER",
-    email: "yahyanna13gmail.com",
+    email: "yahyanna13@gmail.com",
     phone: "33745044340",
     website: "www.ishrili.com",
-    lat: NOUAKCHOTT_LAT + 0.071,
-    lng: NOUAKCHOTT_LNG + 0.015,
+    lat: 18.0705,
+    lng: -15.9812,
+    neighborhood: "Sebkha"
   },
   {
     company_name: "ITQAN Technologie Informatique - ITI",
@@ -297,8 +313,9 @@ const rawCompanies = [
     email: "lemrabott765@gmail.com",
     phone: "44325460",
     website: "www.iti.com",
-    lat: NOUAKCHOTT_LAT - 0.067,
-    lng: NOUAKCHOTT_LNG - 0.023,
+    lat: 18.1089,
+    lng: -15.9187,
+    neighborhood: "Dar Naim"
   },
   {
     company_name: "Jay Jay services",
@@ -311,8 +328,9 @@ const rawCompanies = [
     email: "servicesjayjay@gmail.com",
     phone: "+22244123695",
     website: "https://www.behance.net/jayjayservices",
-    lat: NOUAKCHOTT_LAT + 0.016,
-    lng: NOUAKCHOTT_LNG + 0.081,
+    lat: 18.1176,
+    lng: -15.9487,
+    neighborhood: "Teyarett"
   },
   {
     company_name: "JBARLI",
@@ -325,8 +343,9 @@ const rawCompanies = [
     email: "Beiboumhamed2011@gmail.com",
     phone: "42557070",
     website: "www.jbarli.com",
-    lat: NOUAKCHOTT_LAT - 0.078,
-    lng: NOUAKCHOTT_LNG + 0.056,
+    lat: 18.0534,
+    lng: -15.9789,
+    neighborhood: "El Mina"
   },
   {
     company_name: "Mauri conseils",
@@ -339,8 +358,9 @@ const rawCompanies = [
     email: "elmoustapha.cheikh.jiddou@gmail.com",
     phone: "+22248647376",
     website: "https://www.mauri-conseils.com/",
-    lat: NOUAKCHOTT_LAT + 0.084,
-    lng: NOUAKCHOTT_LNG - 0.047,
+    lat: 18.1212,
+    lng: -15.9312,
+    neighborhood: "Dar Naim"
   },
   {
     company_name: "Mauritech digital Groupe",
@@ -353,12 +373,13 @@ const rawCompanies = [
     email: "Sidigueye1@hotmail.fr",
     phone: "0033687087471",
     website: "https://www.mauritech-digital-groupe.com/",
-    lat: NOUAKCHOTT_LAT - 0.023,
-    lng: NOUAKCHOTT_LNG - 0.079,
+    lat: 18.0845,
+    lng: -15.9698,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Mauritania Technology company",
-    presentation: "The company هي شركة رائدة في مجال تأسيس الشركات والمشاريع في مختلف المجالات.",
+    presentation: "The company هي شركة رائدة في مجال تأسيس الشركات والمشاريع dans les domaines divers.",
     domains_of_expertise: ["Développement logiciels et web", "UX/UI", "ERP", "Intelligence Artificielle et Machine Learning", "Conseil en transformation digitale"],
     sectors: ["E-commerce", "E-learning/EduTech", "E-Marketing"],
     country_of_establishment: "Sénégal",
@@ -367,8 +388,9 @@ const rawCompanies = [
     email: "Mtc@the-company.vip",
     phone: "+221784557077",
     website: "https://www.the-company.vip/",
-    lat: NOUAKCHOTT_LAT + 0.047,
-    lng: NOUAKCHOTT_LNG + 0.068,
+    lat: 18.0978,
+    lng: -15.9889,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Mauritrack",
@@ -381,8 +403,9 @@ const rawCompanies = [
     email: "vetah20@gmail.com",
     phone: "32164217",
     website: "https://mauritrack.com/",
-    lat: NOUAKCHOTT_LAT - 0.086,
-    lng: NOUAKCHOTT_LNG - 0.036,
+    lat: 18.0498,
+    lng: -15.9812,
+    neighborhood: "El Mina"
   },
   {
     company_name: "MC-Consulting",
@@ -395,8 +418,9 @@ const rawCompanies = [
     email: "mocheibany@mccmr.com",
     phone: "26449090",
     website: "mccmr.com",
-    lat: NOUAKCHOTT_LAT + 0.058,
-    lng: NOUAKCHOTT_LNG - 0.091,
+    lat: 18.0823,
+    lng: -15.9523,
+    neighborhood: "Ksar"
   },
   {
     company_name: "MDSCRESOFT",
@@ -404,13 +428,14 @@ const rawCompanies = [
     domains_of_expertise: ["Sécurité informatique", "Intégration de service", "Hébergement & Cloud Computing", "Réseaux et Telecoms", "Conseil en transformation digitale"],
     sectors: ["Cybersécurité", "E-Gov", "Transport/Mobilité"],
     country_of_establishment: "Mauritanie et Afrique Francophone",
-    contact_name: "ALASSANR LY",
+    contact_name: "ALASSANE LY",
     contact_position: "CEO",
     email: "a.ly@mdscresoft-group.com",
     phone: "+22249541982",
     website: "https://mdscresoft-group.com",
-    lat: NOUAKCHOTT_LAT - 0.094,
-    lng: NOUAKCHOTT_LNG + 0.072,
+    lat: 18.0412,
+    lng: -15.9398,
+    neighborhood: "Arafat"
   },
   {
     company_name: "Ms.consulting",
@@ -423,8 +448,9 @@ const rawCompanies = [
     email: "ahmedounahwi2009@gmail.com",
     phone: "0022227720422",
     website: "https://ms-consulting.agency/",
-    lat: NOUAKCHOTT_LAT + 0.093,
-    lng: NOUAKCHOTT_LNG + 0.044,
+    lat: 18.0921,
+    lng: -15.9712,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Next Technology",
@@ -437,8 +463,9 @@ const rawCompanies = [
     email: "ely@next.mr",
     phone: "0022246301358",
     website: "www.next.mr",
-    lat: NOUAKCHOTT_LAT - 0.011,
-    lng: NOUAKCHOTT_LNG - 0.097,
+    lat: 18.0965,
+    lng: -15.9754,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Oasis Intelligence",
@@ -451,8 +478,9 @@ const rawCompanies = [
     email: "cheikh@oasisintel.com",
     phone: "8625711002",
     website: "https://oasisintel.com/",
-    lat: NOUAKCHOTT_LAT + 0.102,
-    lng: NOUAKCHOTT_LNG - 0.031,
+    lat: 18.1065,
+    lng: -15.9821,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Qutechs",
@@ -465,8 +493,9 @@ const rawCompanies = [
     email: "mustafaalamin.07@gmail.com",
     phone: "26000144",
     website: "https://qutechs.com",
-    lat: NOUAKCHOTT_LAT - 0.103,
-    lng: NOUAKCHOTT_LNG - 0.061,
+    lat: 18.0856,
+    lng: -15.9567,
+    neighborhood: "Ksar"
   },
   {
     company_name: "Raddo technologies",
@@ -479,8 +508,9 @@ const rawCompanies = [
     email: "contact@raddotechnologies.com",
     phone: "41432043",
     website: "https://raddotechnologies.com/",
-    lat: NOUAKCHOTT_LAT + 0.036,
-    lng: NOUAKCHOTT_LNG - 0.112,
+    lat: 18.0998,
+    lng: -15.9798,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "Richatt",
@@ -493,8 +523,9 @@ const rawCompanies = [
     email: "mlemine.sghair@richatt.com",
     phone: "38148228",
     website: "https://www.richatt.com",
-    lat: NOUAKCHOTT_LAT - 0.048,
-    lng: NOUAKCHOTT_LNG + 0.096,
+    lat: 18.1045,
+    lng: -15.9921,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "RIMATEL",
@@ -507,8 +538,9 @@ const rawCompanies = [
     email: "amadou.sow@rimatel.mr",
     phone: "41194151",
     website: "Rimatel.mr",
-    lat: NOUAKCHOTT_LAT + 0.109,
-    lng: NOUAKCHOTT_LNG + 0.019,
+    lat: 18.1023,
+    lng: -15.9654,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "SelamPay",
@@ -521,8 +553,9 @@ const rawCompanies = [
     email: "contact@selampay.com",
     phone: "22229134",
     website: "selampay.com",
-    lat: NOUAKCHOTT_LAT - 0.116,
-    lng: NOUAKCHOTT_LNG + 0.033,
+    lat: 18.0902,
+    lng: -15.9745,
+    neighborhood: "Tevragh Zeina"
   },
   {
     company_name: "services-RimIT",
@@ -535,8 +568,9 @@ const rawCompanies = [
     email: "diop.ibrahima-samba@ugb.edu.sn",
     phone: "41329387",
     website: "https://services-rimit.com/",
-    lat: NOUAKCHOTT_LAT + 0.078,
-    lng: NOUAKCHOTT_LNG + 0.095,
+    lat: 18.1105,
+    lng: -15.9612,
+    neighborhood: "Teyarett"
   },
   {
     company_name: "SMART MS SA",
@@ -549,8 +583,9 @@ const rawCompanies = [
     email: "m.diallo@smartms.mr",
     phone: "36310022",
     website: "www.smartms.mr",
-    lat: NOUAKCHOTT_LAT - 0.129,
-    lng: NOUAKCHOTT_LNG - 0.084,
+    lat: 18.0356,
+    lng: -15.9489,
+    neighborhood: "Arafat"
   },
 ];
 

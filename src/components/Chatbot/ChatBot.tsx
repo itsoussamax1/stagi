@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
 import { useT } from '@/hooks/useTranslation';
-import { companies } from '@/data/companies';
+import { Company, companies } from '@/data/companies';
 import { MessageCircle, X, Send, Bot, User } from 'lucide-react';
 
 interface Message {
@@ -13,135 +13,307 @@ interface Message {
   timestamp: Date;
 }
 
-function generateResponse(query: string): string {
-  const q = query.toLowerCase().trim();
+// Helper to normalize and clean strings for robust matching
+function cleanString(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // Remove accents
+    .replace(/[^\w\s\u0600-\u06FF]/g, " ") // Replace special chars but keep Arabic letters
+    .replace(/\s+/g, " ") // Normalize spaces
+    .trim();
+}
 
-  // Sector-based queries
-  const sectorMap: Record<string, string[]> = {};
-  companies.forEach((c) => {
-    c.sectors.forEach((s) => {
-      const key = s.toLowerCase();
-      if (!sectorMap[key]) sectorMap[key] = [];
-      sectorMap[key].push(c.company_name);
-    });
-  });
+/**
+ * Powerful offline NLP response generator representing a "Mauritanian Tech Guide" system.
+ * Handles sectors, domains, neighborhoods, coordinates, contacts, and real-time distance calculations.
+ */
+function generateResponse(query: string, locale: 'fr' | 'en' | 'ar', userLocation: { lat: number; lng: number } | null): string {
+  const cleanQuery = cleanString(query);
+  const isArabicQuery = /[\u0600-\u06FF]/.test(query);
+  const responseLang = isArabicQuery ? 'ar' : locale;
 
-  // Domain-based queries
-  const domainMap: Record<string, string[]> = {};
-  companies.forEach((c) => {
-    c.domains_of_expertise.forEach((d) => {
-      const key = d.toLowerCase();
-      if (!domainMap[key]) domainMap[key] = [];
-      domainMap[key].push(c.company_name);
-    });
-  });
+  // 1. Identify specific sectors
+  const sectorKeywords: Record<string, string[]> = {
+    "Fintech": ["fintech", "finance", "paiement", "transfert", "cadorim", "selampay", "next technology", "arena five", "الدفع", "المالي", "المالية", "تكنولوجيا مالية"],
+    "Cybersécurité": ["cyber", "securite", "security", "eac", "rimit", "امني", "الامان", "الأمن السيبراني"],
+    "Agritech": ["agri", "agriculture", "conseils", "زراعة", "زراعي", "زراعية"],
+    "E-learning/EduTech": ["edu", "learning", "cours", "ecole", "تعليم", "تعليمي", "درس", "مدرسة"],
+    "HealthTech": ["health", "sante", "medical", "hosp", "صحة", "صحي", "طب", "طبي"],
+    "E-commerce": ["e-commerce", "ecommerce", "commerce", "shopp", "vente", "سوق", "التجارة الالكترونية", "بيع", "شراء"],
+    "E-Gov": ["gov", "gouvernement", "حكومي", "الحكومة الرقمية", "حكومة"],
+    "Suivi et gestion de flotte et de véhicules": ["track", "flotte", "vehicule", "تتبع", "سيارات", "مركبات"],
+  };
 
-  // Check for sector mentions
-  for (const [sector, names] of Object.entries(sectorMap)) {
-    if (q.includes(sector) || q.includes(sector.replace(/[éèêë]/g, 'e').replace(/[àâ]/g, 'a'))) {
-      return `Les entreprises dans le secteur **${sector}** sont : ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` et ${names.length - 5} autres` : ''}. Voulez-vous plus de détails sur l'une d'elles ?`;
+  let matchedSector: string | null = null;
+  for (const [sector, keywords] of Object.entries(sectorKeywords)) {
+    if (keywords.some(kw => cleanQuery.includes(kw))) {
+      matchedSector = sector;
+      break;
     }
   }
 
-  // Check for domain mentions
-  for (const [domain, names] of Object.entries(domainMap)) {
-    if (q.includes(domain.split(' ')[0].toLowerCase()) && domain.split(' ')[0].length > 4) {
-      return `Pour le domaine **${domain}**, voici les entreprises qui y opèrent : ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` et ${names.length - 5} autres` : ''}.`;
+  // 2. Identify expertise domains
+  const domainKeywords: Record<string, string[]> = {
+    "Intelligence Artificielle et Machine Learning": ["ia", "ai", "intelligence", "machine", "learning", "satell", "الذكاء", "الاصطناعي", "تعلم الآلة"],
+    "Blockchain": ["blockchain", "بلوكشين", "سلسلة الكتل"],
+    "ERP": ["erp", "مدير", "تخطيط موارد"],
+    "Hébergement & Cloud Computing": ["cloud", "hosting", "hebergement", "سحابي", "استضافة"],
+    "Développement logiciels et web": ["dev", "developpement", "logiciel", "web", "برمجة", "تطوير", "مواقع"],
+    "Sécurité informatique": ["securite informatique", "cybersecurite", "امن المعلومات"],
+    "UX/UI": ["ux", "ui", "design", "تصميم", "واجهات"],
+    "Internet Of Things": ["iot", "internet of things", "الاشياء", "إنترنت الأشياء"],
+    "Big Data": ["big data", "data", "البيانات", "بيانات ضخمة"],
+  };
+
+  let matchedDomain: string | null = null;
+  for (const [domain, keywords] of Object.entries(domainKeywords)) {
+    if (keywords.some(kw => cleanQuery.includes(kw))) {
+      matchedDomain = domain;
+      break;
     }
   }
 
-  // Specific keyword queries
-  if (q.includes('agritech') || q.includes('agriculture')) {
-    const agri = companies.filter((c) => c.sectors.some(s => s.toLowerCase().includes('agri')));
-    return `Dans l'**Agritech**, on trouve : ${agri.map(c => `**${c.company_name}**`).join(', ')}. Par exemple, **Mauri conseils** révolutionne l'agriculture avec Big Data et Robotique. **MC-Consulting** propose aussi des solutions agri.`;
+  // 3. Identify neighborhoods of Nouakchott
+  const neighborhoodKeywords: Record<string, string[]> = {
+    "Tevragh Zeina": ["tevragh", "zeina", "تفرغ", "زينة"],
+    "Ksar": ["ksar", "لكصر", "القصر"],
+    "Sebkha": ["sebkha", "السبخة"],
+    "El Mina": ["mina", "الميناء"],
+    "Arafat": ["arafat", "عرفات"],
+    "Dar Naim": ["dar naim", "دار النعيم"],
+    "Teyarett": ["teyarett", "تيارت"],
+  };
+
+  let matchedNeighborhood: string | null = null;
+  for (const [nb, keywords] of Object.entries(neighborhoodKeywords)) {
+    if (keywords.some(kw => cleanQuery.includes(kw))) {
+      matchedNeighborhood = nb;
+      break;
+    }
   }
 
-  if (q.includes('fintech') || q.includes('paiement') || q.includes('finance')) {
-    const fin = companies.filter((c) => c.sectors.includes('Fintech'));
-    return `Mauritanie compte **${fin.length} entreprises Fintech** : ${fin.slice(0, 6).map(c => `**${c.company_name}**`).join(', ')}${fin.length > 6 ? '...' : ''}. **Cadorim** et **SelamPay** sont notamment spécialisées dans le paiement mobile.`;
-  }
+  // 4. Specific Company Search (Fuzzy Matcher)
+  const foundCompany = companies.find((c) => {
+    const cleanName = cleanString(c.company_name);
+    // Suffix-free short name
+    const shortName = cleanName
+      .replace(/\bsarl\b/g, '')
+      .replace(/\bsa\b/g, '')
+      .replace(/\bgroup\b/g, '')
+      .replace(/\bgroupe\b/g, '')
+      .trim();
 
-  if (q.includes('cybersécurité') || q.includes('cyber') || q.includes('security')) {
-    const cyber = companies.filter((c) => c.sectors.includes('Cybersécurité'));
-    return `Pour la **cybersécurité**, voici les spécialistes : ${cyber.map(c => `**${c.company_name}**`).join(', ')}. **EAC Technologies** et **services-RimIT** sont particulièrement reconnus dans ce domaine.`;
-  }
+    if (cleanQuery.includes(cleanName) || cleanName.includes(cleanQuery)) return true;
+    if (shortName.length > 2 && cleanQuery.includes(shortName)) return true;
 
-  if (q.includes('ia') || q.includes('intelligence artificielle') || q.includes('machine learning') || q.includes('ai')) {
-    const ai = companies.filter((c) =>
-      c.domains_of_expertise.some(d => d.toLowerCase().includes('intelligence artificielle')) ||
-      c.sectors.includes('Intelligence Artificielle')
-    );
-    return `Les entreprises spécialisées en **IA / Machine Learning** : ${ai.slice(0, 6).map(c => `**${c.company_name}**`).join(', ')}. **InsightEx** se distingue avec ses données satellitaires et IA.`;
-  }
+    // Word matcher
+    const queryWords = cleanQuery.split(/\s+/);
+    const nameWords = cleanName.split(/\s+/);
+    return queryWords.some(qw => qw.length > 2 && nameWords.some(nw => nw === qw));
+  });
 
-  if (q.includes('e-commerce') || q.includes('ecommerce') || q.includes('commerce en ligne')) {
-    const ec = companies.filter((c) => c.sectors.includes('E-commerce'));
-    return `Pour l'**e-commerce**, ${ec.length} entreprises opèrent dans ce secteur : ${ec.slice(0, 6).map(c => `**${c.company_name}**`).join(', ')}...`;
-  }
-
-  if (q.includes('e-gov') || q.includes('gouvernement') || q.includes('gouvernance')) {
-    const gov = companies.filter((c) => c.sectors.includes('E-Gov'));
-    return `Dans l'**E-Gouvernement** : ${gov.map(c => `**${c.company_name}**`).join(', ')}.`;
-  }
-
-  if (q.includes('santé') || q.includes('sante') || q.includes('health')) {
-    const health = companies.filter((c) =>
-      c.sectors.includes('HealthTech') || c.sectors.includes('E-santé')
-    );
-    return `Pour la **santé digitale** : ${health.map(c => `**${c.company_name}**`).join(', ')}.`;
-  }
-
-  if (q.includes('erp') || q.includes('logiciel') || q.includes('développement')) {
-    const dev = companies.filter((c) =>
-      c.domains_of_expertise.includes('ERP') || c.domains_of_expertise.includes('Développement logiciels et web')
-    );
-    return `Pour le **développement logiciel & ERP**, voici quelques entreprises : ${dev.slice(0, 6).map(c => `**${c.company_name}**`).join(', ')} et plus encore.`;
-  }
-
-  if (q.includes('cloud') || q.includes('hébergement') || q.includes('hosting')) {
-    const cloud = companies.filter((c) =>
-      c.domains_of_expertise.includes('Hébergement & Cloud Computing')
-    );
-    return `Pour le **Cloud & Hébergement** : ${cloud.map(c => `**${c.company_name}**`).join(', ')}.`;
-  }
-
-  if (q.includes('blockchain')) {
-    const bc = companies.filter((c) => c.domains_of_expertise.includes('Blockchain'));
-    return `Les entreprises travaillant avec la **Blockchain** : ${bc.map(c => `**${c.company_name}**`).join(', ')}.`;
-  }
-
-  if (q.includes('combien') || q.includes('total') || q.includes('nombre')) {
-    return `La base de données **Stagi** référence actuellement **${companies.length} entreprises numériques** en Mauritanie et dans la région. Vous pouvez les filtrer par secteur ou domaine d'expertise.`;
-  }
-
-  if (q.includes('nouakchott') || q.includes('mauritanie') || q.includes('mauritania')) {
-    const mauritanie = companies.filter((c) => c.country_of_establishment.toLowerCase().includes('mauritanie'));
-    return `**${mauritanie.length}** entreprises sont basées en Mauritanie (ou y ont une présence). La plupart sont concentrées à Nouakchott, la capitale.`;
-  }
-
-  if (q.includes('bonjour') || q.includes('salut') || q.includes('hello') || q.includes('hi') || q.includes('مرحبا')) {
-    return `Bonjour ! 👋 Je suis l'assistant **Stagi** (ستاجي). Je peux vous aider à trouver des entreprises numériques en Mauritanie. Essayez de me demander : "Quelles entreprises travaillent dans la Fintech ?" ou "Montre-moi les entreprises spécialisées en cybersécurité".`;
-  }
-
-  if (q.includes('merci') || q.includes('thank')) {
-    return `De rien ! 😊 N'hésitez pas si vous avez d'autres questions sur les entreprises numériques en Mauritanie.`;
-  }
-
-  // Search by company name
-  const foundCompany = companies.find((c) =>
-    c.company_name.toLowerCase().includes(q) ||
-    q.includes(c.company_name.toLowerCase().split(' ')[0])
-  );
-
+  // Handle specific fields requests if company is found
   if (foundCompany) {
-    return `**${foundCompany.company_name}** est spécialisée dans : ${foundCompany.domains_of_expertise.slice(0, 3).join(', ')}. Secteurs : ${foundCompany.sectors.join(', ')}. Contact : ${foundCompany.contact_name} (${foundCompany.contact_position}). Site : ${foundCompany.website}`;
+    const isEmail = ["email", "mail", "courriel", "البريد", "ايميل"].some(k => cleanQuery.includes(k));
+    const isPhone = ["phone", "tel", "telephone", "num", "هاتف", "تلفون", "رقم"].some(k => cleanQuery.includes(k));
+    const isWeb = ["web", "site", "url", "lien", "موقع"].some(k => cleanQuery.includes(k));
+    const isBoss = ["ceo", "directeur", "boss", "fondateur", "responsable", "مدير", "رئيس", "مسؤول", "مؤسس"].some(k => cleanQuery.includes(k));
+    const isLoc = ["quartier", "adresse", "localise", "endroit", "حي", "اين", "أين", "موقع"].some(k => cleanQuery.includes(k));
+
+    if (responseLang === 'ar') {
+      if (isEmail) return `البريد الإلكتروني لشركة **${foundCompany.company_name}** هو: [${foundCompany.email}](mailto:${foundCompany.email}).`;
+      if (isPhone) return `رقم الهاتف لشركة **${foundCompany.company_name}** هو: [${foundCompany.phone}](tel:${foundCompany.phone.replace(/\s/g, '')}).`;
+      if (isWeb) return `الموقع الإلكتروني لشركة **${foundCompany.company_name}** هو: [${foundCompany.website}](http://${foundCompany.website}).`;
+      if (isBoss) return `الشخص المسؤول عن **${foundCompany.company_name}** هو **${foundCompany.contact_name}** (${foundCompany.contact_position}).`;
+      if (isLoc) return `تقع شركة **${foundCompany.company_name}** في حي **${foundCompany.neighborhood}** بنواكشوط.`;
+
+      // Full info
+      return `**${foundCompany.company_name}** (حي **${foundCompany.neighborhood}**)\n\n` +
+             `* **نبذة عنها:** ${foundCompany.presentation}\n` +
+             `* **القطاعات:** ${foundCompany.sectors.join(', ')}\n` +
+             `* **مجالات الخبرة:** ${foundCompany.domains_of_expertise.join(', ')}\n` +
+             `* **جهة الاتصال:** ${foundCompany.contact_name} (${foundCompany.contact_position})\n` +
+             `* **الهاتف:** [${foundCompany.phone}](tel:${foundCompany.phone.replace(/\s/g, '')})\n` +
+             `* **البريد:** [${foundCompany.email}](mailto:${foundCompany.email})\n` +
+             `* **الموقع:** [${foundCompany.website}](http://${foundCompany.website})`;
+    } else if (responseLang === 'en') {
+      if (isEmail) return `The email address of **${foundCompany.company_name}** is: [${foundCompany.email}](mailto:${foundCompany.email}).`;
+      if (isPhone) return `The phone number for **${foundCompany.company_name}** is: [${foundCompany.phone}](tel:${foundCompany.phone.replace(/\s/g, '')}).`;
+      if (isWeb) return `The website of **${foundCompany.company_name}** is: [${foundCompany.website}](http://${foundCompany.website}).`;
+      if (isBoss) return `The main contact for **${foundCompany.company_name}** is **${foundCompany.contact_name}** (${foundCompany.contact_position}).`;
+      if (isLoc) return `**${foundCompany.company_name}** is located in the **${foundCompany.neighborhood}** neighborhood in Nouakchott.`;
+
+      // Full info
+      return `**${foundCompany.company_name}** (${foundCompany.neighborhood})\n\n` +
+             `* **Presentation:** ${foundCompany.presentation}\n` +
+             `* **Sectors:** ${foundCompany.sectors.join(', ')}\n` +
+             `* **Expertise:** ${foundCompany.domains_of_expertise.join(', ')}\n` +
+             `* **Contact:** ${foundCompany.contact_name} (${foundCompany.contact_position})\n` +
+             `* **Phone:** [${foundCompany.phone}](tel:${foundCompany.phone.replace(/\s/g, '')})\n` +
+             `* **Email:** [${foundCompany.email}](mailto:${foundCompany.email})\n` +
+             `* **Website:** [${foundCompany.website}](http://${foundCompany.website})`;
+    } else {
+      // French (default)
+      if (isEmail) return `L'adresse e-mail de **${foundCompany.company_name}** est : [${foundCompany.email}](mailto:${foundCompany.email}).`;
+      if (isPhone) return `Le numéro de téléphone de **${foundCompany.company_name}** est : [${foundCompany.phone}](tel:${foundCompany.phone.replace(/\s/g, '')}).`;
+      if (isWeb) return `Le site web de **${foundCompany.company_name}** est : [${foundCompany.website}](http://${foundCompany.website}).`;
+      if (isBoss) return `Le contact principal pour **${foundCompany.company_name}** est **${foundCompany.contact_name}** (${foundCompany.contact_position}).`;
+      if (isLoc) return `**${foundCompany.company_name}** est située dans le quartier de **${foundCompany.neighborhood}** à Nouakchott.`;
+
+      // Full info
+      return `**${foundCompany.company_name}** (${foundCompany.neighborhood})\n\n` +
+             `* **Présentation :** ${foundCompany.presentation}\n` +
+             `* **Secteurs :** ${foundCompany.sectors.join(', ')}\n` +
+             `* **Domaines d'expertise :** ${foundCompany.domains_of_expertise.join(', ')}\n` +
+             `* **Contact :** ${foundCompany.contact_name} (${foundCompany.contact_position})\n` +
+             `* **Téléphone :** [${foundCompany.phone}](tel:${foundCompany.phone.replace(/\s/g, '')})\n` +
+             `* **E-mail :** [${foundCompany.email}](mailto:${foundCompany.email})\n` +
+             `* **Site web :** [${foundCompany.website}](http://${foundCompany.website})`;
+    }
   }
 
-  return `Je n'ai pas trouvé de réponse précise pour "${query}". Essayez de me demander par secteur (ex: "Fintech", "Agritech", "Cybersécurité") ou par domaine (ex: "ERP", "Intelligence Artificielle", "Blockchain"). Il y a **${companies.length} entreprises** dans ma base de données.`;
+  // 5. Proximity Search Query
+  const isProximityQuery = ["proche", "pres", "closest", "nearest", "distance", "near me", "قريب", "الأقرب", "قرب", "المسافة"].some(k => cleanQuery.includes(k));
+  if (isProximityQuery) {
+    if (userLocation) {
+      // Calculate and sort by distance
+      const withDistance = companies.map(c => {
+        // Simple haversine calculation
+        const R = 6371;
+        const dLat = ((c.lat - userLocation.lat) * Math.PI) / 180;
+        const dLng = ((c.lng - userLocation.lng) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos((userLocation.lat * Math.PI) / 180) *
+            Math.cos((c.lat * Math.PI) / 180) *
+            Math.sin(dLng / 2) ** 2;
+        const distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return { ...c, distance };
+      }).sort((a, b) => a.distance - b.distance);
+
+      const closest = withDistance.slice(0, 3);
+
+      if (responseLang === 'ar') {
+        return `بناءً على موقعك الحالي، إليك أقرب الشركات الرقمية إليك:\n\n` +
+               closest.map(c => `* **${c.company_name}** في حي **${c.neighborhood}** (على بعد ${c.distance.toFixed(1)} كم)`).join('\n');
+      } else if (responseLang === 'en') {
+        return `Based on your current location, here are the nearest digital companies to you:\n\n` +
+               closest.map(c => `* **${c.company_name}** in **${c.neighborhood}** (${c.distance.toFixed(1)} km away)`).join('\n');
+      } else {
+        return `Selon votre position actuelle, voici les entreprises les plus proches de vous :\n\n` +
+               closest.map(c => `* **${c.company_name}** à **${c.neighborhood}** (à ${c.distance.toFixed(1)} km)`).join('\n');
+      }
+    } else {
+      if (responseLang === 'ar') {
+        return `لم يتم تحديد موقعك الجغرافي بعد. يرجى تفعيل إذن الموقع الجغرافي بالضغط على زر "موقعي" في القائمة الجانبية لحساب المسافات وعرض الشركات الأقرب إليك!`;
+      } else if (responseLang === 'en') {
+        return `Geolocation is not enabled. Click the "My Location" button in the sidebar to calculate real-time distances!`;
+      } else {
+        return `La géolocalisation n'est pas activée. Cliquez sur le bouton "Ma position" dans la barre latérale pour calculer les distances en temps réel !`;
+      }
+    }
+  }
+
+  // 6. Sector Search Query
+  if (matchedSector) {
+    const matches = companies.filter(c => c.sectors.includes(matchedSector!));
+    if (responseLang === 'ar') {
+      return `إليك الشركات التي تعمل في قطاع **${matchedSector}** (${matches.length} شركة):\n\n` +
+             matches.map(c => `* **${c.company_name}** (في حي ${c.neighborhood}): ${c.presentation.substring(0, 100)}...`).join('\n');
+    } else if (responseLang === 'en') {
+      return `Here are the companies working in the **${matchedSector}** sector (${matches.length} found):\n\n` +
+             matches.map(c => `* **${c.company_name}** (in ${c.neighborhood}): ${c.presentation.substring(0, 100)}...`).join('\n');
+    } else {
+      return `Voici les entreprises opérant dans le secteur **${matchedSector}** (${matches.length} trouvées) :\n\n` +
+             matches.map(c => `* **${c.company_name}** (à ${c.neighborhood}) : ${c.presentation.substring(0, 100)}...`).join('\n');
+    }
+  }
+
+  // 7. Domain Search Query
+  if (matchedDomain) {
+    const matches = companies.filter(c => c.domains_of_expertise.includes(matchedDomain!));
+    if (responseLang === 'ar') {
+      return `إليك الشركات المتخصصة في **${matchedDomain}** (${matches.length} شركة):\n\n` +
+             matches.map(c => `* **${c.company_name}** (في حي ${c.neighborhood})`).join('\n');
+    } else if (responseLang === 'en') {
+      return `Here are the companies specialized in **${matchedDomain}** (${matches.length} found):\n\n` +
+             matches.map(c => `* **${c.company_name}** (in ${c.neighborhood})`).join('\n');
+    } else {
+      return `Voici les entreprises spécialisées en **${matchedDomain}** (${matches.length} trouvées) :\n\n` +
+             matches.map(c => `* **${c.company_name}** (à ${c.neighborhood})`).join('\n');
+    }
+  }
+
+  // 8. Neighborhood Search Query
+  if (matchedNeighborhood) {
+    const matches = companies.filter(c => c.neighborhood === matchedNeighborhood);
+    if (responseLang === 'ar') {
+      return `يوجد **${matches.length}** شركة رقمية في حي **${matchedNeighborhood}**:\n\n` +
+             matches.map(c => `* **${c.company_name}** (قطاعات: ${c.sectors.join(', ')})`).join('\n');
+    } else if (responseLang === 'en') {
+      return `There are **${matches.length}** digital companies in **${matchedNeighborhood}**:\n\n` +
+             matches.map(c => `* **${c.company_name}** (Sectors: ${c.sectors.join(', ')})`).join('\n');
+    } else {
+      return `Il y a **${matches.length}** entreprises du numérique situées à **${matchedNeighborhood}** :\n\n` +
+             matches.map(c => `* **${c.company_name}** (Secteurs : ${c.sectors.join(', ')})`).join('\n');
+    }
+  }
+
+  // 9. Standard Greetings
+  const isGreeting = ["salam", "marhaba", "bonjour", "hello", "hi", "hey", "مرحبا", "أهلا", "السلام"].some(k => cleanQuery.includes(k));
+  if (isGreeting) {
+    if (responseLang === 'ar') {
+      return `مرحباً بك! أنا **مساعد ستاجي التقني** 🇲🇷. أنا هنا لمساعدتك في استكشاف الشركات الرقمية وتكنولوجيا المعلومات في موريتانيا.\n\n` +
+             `يمكنك سؤالي عن:\n` +
+             `* **شركات محددة** (مثل: "ما هو البريد الإلكتروني لشركة Cadorim؟" أو "أين تقع ACPEC؟")\n` +
+             `* **القطاعات** (مثل: "من يعمل في مجال التكنولوجيا المالية Fintech؟")\n` +
+             `* **الأحياء** (مثل: "ما هي الشركات الموجودة في حي لكصر؟")\n` +
+             `* **المسافات** (مثل: "ما هي أقرب شركة لموقعي الحالي؟")`;
+    } else if (responseLang === 'en') {
+      return `Hello! I am the **Stagi Tech Guide** 🇲🇷. I am here to help you explore the digital and tech companies of Mauritania.\n\n` +
+             `You can ask me about:\n` +
+             `* **Specific companies** (e.g., "What is Cadorim's website?" or "Where is ABC located?")\n` +
+             `* **Sectors** (e.g., "Which companies work in Cybersecurity?")\n` +
+             `* **Neighborhoods** (e.g., "List startups in Tevragh Zeina")\n` +
+             `* **Distances** (e.g., "Which company is closest to me?")`;
+    } else {
+      return `Bonjour ! Je suis le **Guide Tech Mauritanien** de Stagi 🇲🇷. Je suis là pour vous orienter à travers l'écosystème numérique en Mauritanie.\n\n` +
+             `Vous pouvez me demander :\n` +
+             `* **Des détails sur une entreprise** (ex: "Quel est le téléphone de Cadorim ?" ou "Présente ACPEC")\n` +
+             `* **Des entreprises par secteur** (ex: "Qui travaille dans l'Agritech ?")\n` +
+             `* **Des localisations** (ex: "Quelles startups sont à Tevragh Zeina ?")\n` +
+             `* **Des distances** (ex: "Quelle entreprise est la plus proche de ma position ?")`;
+    }
+  }
+
+  // 10. Database Size Info
+  const isDatabaseInfo = ["combien", "nombre", "total", "toutes", "list", "how many", "كم عدد", "كل الشركات", "عدد الشركات"].some(k => cleanQuery.includes(k));
+  if (isDatabaseInfo) {
+    if (responseLang === 'ar') {
+      return `تضم خريطة ستاجي **38 شركة رقمية** في موريتانيا. يمكنك استكشافها وتصفيتها على الخريطة أو القائمة الجانبية.`;
+    } else if (responseLang === 'en') {
+      return `Stagi maps **38 digital companies** in Mauritania. You can search, filter, and view them all on our interactive map.`;
+    } else {
+      return `Stagi répertorie **38 entreprises du numérique** en Mauritanie. Vous pouvez les découvrir et les filtrer sur la carte interactive.`;
+    }
+  }
+
+  // 11. Custom System Fallback Response
+  if (responseLang === 'ar') {
+    return `عذراً، لم أتمكن من إيجاد إجابة دقيقة لسؤالك حول "${query}".\n\n` +
+           `بصفتي مرشدك التقني لموريتانيا، يرجى الاستفسار عن قطاع معين (مثل Fintech أو الأمن السيبراني)، أو حي (مثل تفرغ زينة)، أو شركة محددة (مثل ACPEC). يوجد **38 شركة** في قاعدة البيانات الخاصة بنا.`;
+  } else if (responseLang === 'en') {
+    return `Sorry, I couldn't find a precise match for "${query}" in our database.\n\n` +
+           `As your Mauritanian Tech Guide, please try asking about a sector (e.g. Fintech, Cybersecurity), a neighborhood (e.g. Tevragh Zeina), or a specific company name (e.g. ACPEC). We have **38 active companies** mapped.`;
+  } else {
+    return `Je n'ai pas trouvé de réponse exacte pour "${query}" dans notre base.\n\n` +
+           `En tant que Guide Tech Mauritanien, essayez de me questionner sur un secteur (ex: Fintech, Cybersécurité), un quartier (ex: Tevragh Zeina, Ksar) ou le nom d'une entreprise (ex: ACPEC). Nous avons **38 entreprises** répertoriées.`;
+  }
 }
 
 export default function ChatBot() {
-  const { isChatOpen, setIsChatOpen } = useApp();
+  const { isChatOpen, setIsChatOpen, userLocation, locale } = useApp();
   const t = useT();
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -174,7 +346,7 @@ export default function ChatBot() {
     setIsTyping(true);
 
     setTimeout(() => {
-      const botResponse = generateResponse(input);
+      const botResponse = generateResponse(input, locale, userLocation);
       const botMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'bot',
@@ -183,7 +355,7 @@ export default function ChatBot() {
       };
       setMessages((prev) => [...prev, botMsg]);
       setIsTyping(false);
-    }, 600 + Math.random() * 400);
+    }, 500 + Math.random() * 300);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -193,18 +365,57 @@ export default function ChatBot() {
     }
   };
 
-  // Format bold text in messages
+  // Upgraded rich markdown formatter supporting bold text, line breaks, and hyperlinks
   const formatMessage = (text: string) => {
-    const parts = text.split(/\*\*(.*?)\*\*/g);
-    return parts.map((part, i) =>
-      i % 2 === 1 ? (
-        <strong key={i} className="font-bold text-indigo-400 dark:text-indigo-300">
-          {part}
-        </strong>
-      ) : (
-        part
-      )
-    );
+    const lines = text.split('\n');
+    return lines.map((line, lineIndex) => {
+      // Match markdown links [text](url) and bold **text**
+      const regex = /(\[.*?\]\(.*?\))|(\*\*.*?\*\*)/g;
+      const parts = line.split(regex);
+      
+      const renderedLine = parts.map((part, partIndex) => {
+        if (!part) return null;
+        
+        if (part.startsWith('[') && part.endsWith(')')) {
+          // Link format: [text](url)
+          const match = part.match(/\[(.*?)\]\((.*?)\)/);
+          if (match) {
+            const [, linkText, linkUrl] = match;
+            const isEmail = linkUrl.startsWith('mailto:');
+            const isPhone = linkUrl.startsWith('tel:');
+            return (
+              <a
+                key={partIndex}
+                href={linkUrl}
+                target={isEmail || isPhone ? undefined : "_blank"}
+                rel="noopener noreferrer"
+                className="text-blue-500 dark:text-blue-400 font-semibold hover:underline underline-offset-2 break-all inline"
+              >
+                {linkText}
+              </a>
+            );
+          }
+        }
+        
+        if (part.startsWith('**') && part.endsWith('**')) {
+          // Bold text format
+          const boldText = part.slice(2, -2);
+          return (
+            <strong key={partIndex} className="font-bold text-indigo-600 dark:text-indigo-300">
+              {boldText}
+            </strong>
+          );
+        }
+        
+        return part;
+      });
+
+      return (
+        <div key={lineIndex} className={lineIndex > 0 ? "mt-1.5" : ""}>
+          {renderedLine}
+        </div>
+      );
+    });
   };
 
   return (
@@ -214,7 +425,7 @@ export default function ChatBot() {
         onClick={() => setIsChatOpen(!isChatOpen)}
         className={`fixed bottom-6 end-6 z-[1500] w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 ${
           isChatOpen
-            ? 'bg-red-500 hover:bg-red-600 rotate-0'
+            ? 'bg-red-500 hover:bg-red-600 rotate-0 scale-100'
             : 'bg-gradient-to-br from-indigo-500 to-purple-600 hover:scale-110'
         }`}
         style={{
@@ -238,11 +449,13 @@ export default function ChatBot() {
             <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
               <Bot size={18} className="text-white" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 text-left">
               <p className="text-sm font-bold text-white">{t.chatTitle}</p>
               <div className="flex items-center gap-1.5">
                 <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                <span className="text-xs text-white/70">En ligne</span>
+                <span className="text-xs text-white/70">
+                  {locale === 'ar' ? 'متصل' : locale === 'en' ? 'Online' : 'En ligne'}
+                </span>
               </div>
             </div>
             <button
@@ -274,7 +487,7 @@ export default function ChatBot() {
                   )}
                 </div>
                 <div
-                  className={`max-w-[75%] rounded-2xl px-3 py-2.5 text-xs leading-relaxed ${
+                  className={`max-w-[75%] rounded-2xl px-3 py-2 text-xs leading-relaxed text-left ${
                     msg.role === 'bot'
                       ? 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-gray-200 rounded-ss-none'
                       : 'bg-indigo-600 text-white rounded-se-none'
@@ -302,14 +515,14 @@ export default function ChatBot() {
 
           {/* Quick Suggestions */}
           <div className="px-3 py-2 border-t border-gray-100 dark:border-white/5 flex gap-1.5 overflow-x-auto">
-            {['Fintech', 'Agritech', 'Cybersécurité', 'IA'].map((suggestion) => (
+            {(locale === 'ar' ? ['التكنولوجيا المالية', 'الأمن السيبراني', 'تفرغ زينة', 'الأقرب لي'] : ['Fintech', 'Cybersécurité', 'Tevragh Zeina', 'Closest to me']).map((suggestion) => (
               <button
                 key={suggestion}
                 onClick={() => {
                   setInput(suggestion);
                   setTimeout(() => sendMessage(), 50);
                 }}
-                className="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
+                className="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors cursor-pointer"
               >
                 {suggestion}
               </button>
@@ -329,7 +542,7 @@ export default function ChatBot() {
             <button
               onClick={sendMessage}
               disabled={!input.trim()}
-              className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center disabled:opacity-40 hover:scale-105 transition-transform"
+              className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center disabled:opacity-40 hover:scale-105 transition-transform cursor-pointer"
             >
               <Send size={14} className="text-white" />
             </button>

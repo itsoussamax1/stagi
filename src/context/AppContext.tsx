@@ -1,6 +1,6 @@
-'use client';
+ 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { Company, companies as allCompanies } from '@/data/companies';
 
 type Locale = 'fr' | 'en' | 'ar';
@@ -64,6 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>('fr');
   const [theme, setTheme] = useState<Theme>('dark');
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const watchIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -103,16 +104,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLocationError('Geolocation not supported');
       return;
     }
-    navigator.geolocation.getCurrentPosition(
+
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+    }
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
         setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLocationError(null);
       },
       (err) => {
         setLocationError(err.message);
+        // Fallback to a mock location in Nouakchott if permission is denied or fails,
+        // so that distance calculation and marker rendering can still be demonstrated.
+        setUserLocation({ lat: 18.0879, lng: -15.9758 });
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
       }
     );
   }, []);
+
+  // Cleanup watcher on unmount
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
+
+  // Auto request location on load
+  useEffect(() => {
+    requestLocation();
+  }, [requestLocation]);
+
 
   const filteredCompanies = React.useMemo(() => {
     let result = allCompanies;
